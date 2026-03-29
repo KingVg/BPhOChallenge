@@ -1,0 +1,71 @@
+import numpy as np
+import matplotlib.pyplot as plt
+from matplotlib.colors import Normalize
+import matplotlib.cm as cm
+
+
+def get_refractive_index(f_THz):
+    # Convert frequency from THz to Hz for the formula
+    f_Hz = f_THz * 1e12
+
+    # The term inside the formula
+    f_term = (f_Hz / 1e15) ** 2
+
+    # Calculate (n^2 - 1) by rearranging the formula
+    n_squared_minus_1 = 1 / (1.731 - 0.261 * f_term)
+
+    # Solve for n
+    n = np.sqrt(1 + n_squared_minus_1)
+    return n
+
+
+def get_rainbow_colors(frequencies_THz):
+    # Normalize the frequency range (405-790 THz) to the interval [0, 1]
+    norm = Normalize(vmin=405, vmax=790)
+    # We use the 'jet' colormap which gives a nice rainbow spectrum.
+    cmap = cm.get_cmap('jet')
+    return cmap(norm(frequencies_THz))
+
+def plot_challenge_11b():
+    fig, ax = plt.subplots(figsize=(12, 8))
+    frequencies_thz = np.linspace(405, 790, 1000)
+    n = get_refractive_index(frequencies_thz)
+
+    manager = plt.get_current_fig_manager()
+    try:
+        manager.window.state('zoomed')
+    except AttributeError:
+        try:
+            manager.window.showMaximized()
+        except AttributeError:
+            pass
+
+    with np.errstate(invalid='ignore'):
+        theta_primary_rad = np.arcsin(np.sqrt((4 - n ** 2) / 3))
+        theta_secondary_rad = np.arcsin(np.sqrt((9 - n ** 2) / 8))
+
+    phi_primary_rad = np.arcsin(np.sin(theta_primary_rad) / n)
+    phi_secondary_rad = np.arcsin(np.sin(theta_secondary_rad) / n)
+    epsilon_primary_rad = 4 * phi_primary_rad - 2 * theta_primary_rad
+    epsilon_secondary_rad = np.pi - 6 * phi_secondary_rad + 2 * theta_secondary_rad
+
+    colors = get_rainbow_colors(frequencies_thz)
+    ax.scatter(frequencies_thz, np.rad2deg(epsilon_primary_rad), c=colors, s=15)
+    ax.scatter(frequencies_thz, np.rad2deg(epsilon_secondary_rad), c=colors, s=15)
+
+    ax.set_title('Challenge 11b: Rainbow Elevation vs. Frequency of Light', fontsize=16)
+    ax.set_xlabel('Frequency /THz', fontsize=12)
+    ax.set_ylabel('Elevation of Single and Double Rainbows ε /deg', fontsize=12)
+    ax.set_xlim(frequencies_thz.min(), frequencies_thz.max())
+    ax.set_ylim(30, 54)
+    ax.grid(True, linestyle=':', alpha=0.7)
+    ax.text(550, 41.5, 'Primary Rainbow', ha='center', fontsize=12)
+    ax.text(600, 52, 'Secondary Rainbow', ha='center', fontsize=12)
+
+
+def run():
+    plot_challenge_11b()
+    plt.show()
+
+if __name__ == '__main__':
+    run()this
